@@ -16,7 +16,7 @@ NectarCatalog.registrar({
   nombre: "Négtar Classic — Negra",
   precio: 89900,
   info: "Snapback negra bordada, silueta clásica, visera plana y ajuste trasero premium.",
-  imagen: "gorra-negra-slash.png",
+  imagen: "gorra-negra-splash.png",
   agotado: false,
   // Tags para el buscador — el usuario puede encontrar la gorra escribiendo cualquiera de estas palabras
   tags: ["negra", "snapback", "clásica", "concreto"],
