@@ -66,36 +66,11 @@ button { font-family: inherit; cursor: pointer; }
   font-family: var(--fuente-display);
   font-weight: 700;
   letter-spacing: 0.01em;
-  line-height: 0.98;
+  line-height: 1.15;
   text-transform: uppercase;
 }
 
-.titulo-drip::after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  bottom: -14px;
-  width: 64px;
-  height: 22px;
-  background-image:
-    radial-gradient(circle at 8px 4px, var(--negro) 4px, transparent 4.5px),
-    radial-gradient(circle at 24px 4px, var(--negro) 3px, transparent 3.5px),
-    radial-gradient(circle at 40px 4px, var(--negro) 5px, transparent 5.5px),
-    linear-gradient(var(--negro), var(--negro));
-  background-repeat: no-repeat;
-  background-size: 6px 12px, 5px 8px, 8px 15px, 100% 3px;
-  background-position: 6px 6px, 22px 6px, 38px 3px, 0 0;
-}
-
-section.sobre-crema .titulo-drip::after,
 .dark .titulo-drip { color: var(--crema); }
-.dark .titulo-drip::after {
-  background-image:
-    radial-gradient(circle at 8px 4px, var(--crema) 4px, transparent 4.5px),
-    radial-gradient(circle at 24px 4px, var(--crema) 3px, transparent 3.5px),
-    radial-gradient(circle at 40px 4px, var(--crema) 5px, transparent 5.5px),
-    linear-gradient(var(--crema), var(--crema));
-}
 
 /* ============================================================
    HEADER
