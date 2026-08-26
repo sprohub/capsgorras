@@ -58,26 +58,45 @@ function mensajeWhatsApp(nombreProducto) {
 /* --------------------------------------------------------------
    2. RENDER DE LA TIENDA
    -------------------------------------------------------------- */
-function renderCatalogo(listaFiltrada) {
+const GORRAS_POR_PAGINA = 6;
+let paginaActual = 1;
+let ultimaListaRenderizada = [];
+
+// Devuelve las imágenes de una gorra: usa "imagenes" (array) si existe,
+// si no, cae de vuelta al campo "imagen" (una sola foto).
+function imagenesDe(p) {
+  if (Array.isArray(p.imagenes) && p.imagenes.length) return p.imagenes;
+  return p.imagen ? [p.imagen] : [];
+}
+
+function renderCatalogo(listaFiltrada, resetPagina = true) {
   const grid = document.getElementById("catalogo-grid");
+  const btnVerMas = document.getElementById("btn-ver-mas");
   const productos = listaFiltrada || NectarCatalog.listar();
+
+  if (resetPagina) paginaActual = 1;
+  ultimaListaRenderizada = productos;
 
   if (NectarCatalog.listar().length === 0) {
     grid.innerHTML = `<p class="catalogo-vacio">Aún no hay gorras publicadas.</p>`;
+    btnVerMas.hidden = true;
     return;
   }
 
   if (productos.length === 0) {
     grid.innerHTML = `<p class="catalogo-vacio">No encontramos ninguna gorra con esa búsqueda.</p>`;
+    btnVerMas.hidden = true;
     return;
   }
 
+  const visibles = productos.slice(0, paginaActual * GORRAS_POR_PAGINA);
+
   grid.innerHTML = "";
 
-  productos.forEach((p, i) => {
+  visibles.forEach((p, i) => {
     const card = document.createElement("article");
     card.className = "gorra-card reveal";
-    card.style.transitionDelay = `${i * 70}ms`;
+    card.style.transitionDelay = `${(i % GORRAS_POR_PAGINA) * 70}ms`;
 
     // Interfaz propia de cada gorra: color de acento opcional (campo "acento" en el plugin)
     if (p.acento) card.style.setProperty("--color-acento-gorra", p.acento);
@@ -93,10 +112,15 @@ function renderCatalogo(listaFiltrada) {
       ? `<span class="badge-etiqueta">${p.etiqueta}</span>`
       : "";
 
+    const fotos = imagenesDe(p);
+
     card.innerHTML = `
-      <div class="gorra-media">
-        <img src="products/images/${p.imagen}" alt="${p.nombre}" loading="lazy" />
+      <div class="gorra-media" data-producto-id="${p.id}">
+        <img src="products/images/${fotos[0]}" alt="${p.nombre}" loading="lazy" />
         ${badge}
+        <span class="gorra-media-lupa" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3" stroke-linecap="round"/></svg>
+        </span>
       </div>
       <div class="gorra-body">
         <h3 class="gorra-nombre">${p.nombre}</h3>
@@ -115,10 +139,145 @@ function renderCatalogo(listaFiltrada) {
         </div>
       </div>
     `;
+
+    card.querySelector(".gorra-media").addEventListener("click", () => abrirLightbox(p));
+
     grid.appendChild(card);
   });
 
+  btnVerMas.hidden = visibles.length >= productos.length;
+
   observarReveal();
+}
+
+function iniciarVerMas() {
+  const btn = document.getElementById("btn-ver-mas");
+  btn.addEventListener("click", () => {
+    paginaActual++;
+    renderCatalogo(ultimaListaRenderizada, false);
+  });
+}
+
+/* --------------------------------------------------------------
+   2b. FILTRO POR CATEGORÍA (chips) + BUSCADOR COMBINADOS
+   -------------------------------------------------------------- */
+let categoriaActiva = "todas";
+
+function aplicarFiltros() {
+  const input = document.getElementById("buscador-gorras");
+  const consulta = input ? quitarAcentos(input.value.trim()) : "";
+
+  let resultado = NectarCatalog.listar();
+
+  if (categoriaActiva !== "todas") {
+    resultado = resultado.filter(
+      (p) => p.categoria && quitarAcentos(p.categoria) === categoriaActiva
+    );
+  }
+
+  if (consulta) {
+    resultado = resultado.filter((p) => {
+      const campos = [p.nombre, p.info, ...(Array.isArray(p.tags) ? p.tags : [])];
+      return campos.some((campo) => campo && quitarAcentos(campo).includes(consulta));
+    });
+  }
+
+  renderCatalogo(resultado);
+}
+
+function iniciarCategorias() {
+  const chips = document.querySelectorAll(".chip-categoria");
+  chips.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      chips.forEach((c) => c.classList.remove("activo"));
+      chip.classList.add("activo");
+      categoriaActiva = chip.dataset.categoria;
+      aplicarFiltros();
+    });
+  });
+}
+
+/* --------------------------------------------------------------
+   2c. LIGHTBOX / ZOOM DE FOTOS
+   -------------------------------------------------------------- */
+let lightboxFotos = [];
+let lightboxIndice = 0;
+
+function pintarLightbox() {
+  const img = document.getElementById("lightbox-img");
+  const miniaturas = document.getElementById("lightbox-miniaturas");
+  const prev = document.getElementById("lightbox-prev");
+  const next = document.getElementById("lightbox-next");
+
+  img.classList.remove("zoom");
+  img.src = `products/images/${lightboxFotos[lightboxIndice]}`;
+
+  const variasFotos = lightboxFotos.length > 1;
+  prev.hidden = !variasFotos;
+  next.hidden = !variasFotos;
+
+  miniaturas.innerHTML = variasFotos
+    ? lightboxFotos
+        .map(
+          (foto, i) =>
+            `<img src="products/images/${foto}" data-indice="${i}" class="${i === lightboxIndice ? "activa" : ""}" alt="Foto ${i + 1}" />`
+        )
+        .join("")
+    : "";
+}
+
+function abrirLightbox(producto) {
+  lightboxFotos = imagenesDe(producto);
+  lightboxIndice = 0;
+  if (!lightboxFotos.length) return;
+
+  const lightbox = document.getElementById("lightbox-gorra");
+  document.getElementById("lightbox-img").alt = producto.nombre;
+  pintarLightbox();
+  lightbox.classList.add("abierto");
+  lightbox.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+}
+
+function cerrarLightbox() {
+  const lightbox = document.getElementById("lightbox-gorra");
+  lightbox.classList.remove("abierto");
+  lightbox.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+
+function iniciarLightbox() {
+  const lightbox = document.getElementById("lightbox-gorra");
+  const img = document.getElementById("lightbox-img");
+
+  document.getElementById("lightbox-cerrar").addEventListener("click", cerrarLightbox);
+  document.getElementById("lightbox-fondo").addEventListener("click", cerrarLightbox);
+
+  document.getElementById("lightbox-prev").addEventListener("click", () => {
+    lightboxIndice = (lightboxIndice - 1 + lightboxFotos.length) % lightboxFotos.length;
+    pintarLightbox();
+  });
+  document.getElementById("lightbox-next").addEventListener("click", () => {
+    lightboxIndice = (lightboxIndice + 1) % lightboxFotos.length;
+    pintarLightbox();
+  });
+
+  // Tocar la imagen = alternar acercamiento (zoom)
+  img.addEventListener("click", () => img.classList.toggle("zoom"));
+
+  document.getElementById("lightbox-miniaturas").addEventListener("click", (e) => {
+    const miniatura = e.target.closest("img[data-indice]");
+    if (!miniatura) return;
+    lightboxIndice = Number(miniatura.dataset.indice);
+    pintarLightbox();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!lightbox.classList.contains("abierto")) return;
+    if (e.key === "Escape") cerrarLightbox();
+    if (e.key === "ArrowLeft") document.getElementById("lightbox-prev").click();
+    if (e.key === "ArrowRight") document.getElementById("lightbox-next").click();
+  });
 }
 
 /* --------------------------------------------------------------
@@ -135,21 +294,7 @@ function iniciarBuscador() {
   const input = document.getElementById("buscador-gorras");
   if (!input) return;
 
-  input.addEventListener("input", () => {
-    const consulta = quitarAcentos(input.value.trim());
-
-    if (!consulta) {
-      renderCatalogo();
-      return;
-    }
-
-    const resultado = NectarCatalog.listar().filter((p) => {
-      const campos = [p.nombre, p.info, ...(Array.isArray(p.tags) ? p.tags : [])];
-      return campos.some((campo) => campo && quitarAcentos(campo).includes(consulta));
-    });
-
-    renderCatalogo(resultado);
-  });
+  input.addEventListener("input", aplicarFiltros);
 }
 
 /* --------------------------------------------------------------
@@ -235,6 +380,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   iniciarMenu();
   iniciarHeaderScroll();
   iniciarBuscador();
+  iniciarCategorias();
+  iniciarVerMas();
+  iniciarLightbox();
   observarReveal();
 
   await cargarPlugins(window.NECTAR_PLUGIN_FILES || []);
