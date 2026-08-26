@@ -764,4 +764,8 @@ footer {
     padding: 10px 28px 20px;
   }
   nav#nav-principal li { border-bottom: 1px solid var(--borde); }
-  nav#nav-princ
+  nav#nav-principal a { display: block; padding: 14px 0; }
+  .btn-whatsapp-header span { display: none; }
+  section { padding: 60px 0; }
+  .franja-valores li { font-size: 12px; }
+}
