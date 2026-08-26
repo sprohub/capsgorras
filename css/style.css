@@ -476,6 +476,7 @@ section { padding: 84px 0; }
   color: var(--crema);
   text-align: center;
 }
+#cta-whatsapp .eyebrow { color: rgba(239,230,214,0.7); }
 #cta-whatsapp .titulo-drip { font-size: clamp(26px, 4vw, 38px); }
 #cta-whatsapp p { color: rgba(239,230,214,0.72); margin: 18px 0 32px; }
 
