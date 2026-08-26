@@ -1,4 +1,4 @@
-# NÉCTAR G — Sitio web de gorras
+# NÉCTAR — Sitio web de gorras
 
 ## Estructura de carpetas
 
