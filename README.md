@@ -80,3 +80,13 @@ python3 -m http.server 8000
 ```
 
 y visita `http://localhost:8000`.
+
+## Novedades agregadas
+
+- **Aviso de cookies**: barra inferior que se guarda como aceptada en el navegador (`localStorage`). Lista para cuando agregues Analytics.
+- **Página 404 personalizada**: `404.html`, con el estilo de la marca. La mayoría de hostings (Netlify, GitHub Pages, etc.) la detectan automáticamente.
+- **Formulario de pedido**: al tocar "Comprar" se abre un formulario (nombre, ciudad, dirección) y luego arma el mensaje completo de WhatsApp.
+- **Arma tu combo**: cada gorra tiene un botón "+ Agregar al combo" (máx. 3). Aparece una barra inferior para vaciar la selección o pedirla junta por WhatsApp (usa el mismo formulario de datos).
+- **Compartir por producto**: ícono en cada foto que usa el "compartir" nativo del celular (Instagram, Facebook, etc.); en computador copia el enlace al portapapeles.
+- **Botón "volver arriba"**: aparece al bajar 500px de scroll.
+- **Canal de WhatsApp**: enlazado en el pie de página ("Canal de anuncios").
