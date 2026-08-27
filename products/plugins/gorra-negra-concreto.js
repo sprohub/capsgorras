@@ -1,4 +1,3 @@
-
 /**
  * PLUGIN DE PRODUCTO — NÉCTAR G
  * ------------------------------------------------------------
@@ -18,6 +17,13 @@
  * "categoria" — debe ser una de: casual, urbano, trap, streetwear.
  *   Se usa para los filtros de arriba del catálogo.
  *
+ * Campos opcionales nuevos:
+ *   fecha:      "2026-08-20"      → para el orden "Más nuevas"
+ *   destacado:  true               → aparece en la franja "Más vendidas"
+ *   stock:      3                  → si es de 1 a 5, muestra "¡Quedan 3!"
+ *   tallas:     ["S","M","L"]      → agrega selector de talla en la tarjeta
+ *               (si solo hay una talla o no se define, no aparece selector)
+ *
  * Para agotar una gorra, cambia "agotado" a true.
  * Para volver a activarla, cambia "agotado" a false.
  * ------------------------------------------------------------
@@ -30,6 +36,10 @@ NectarCatalog.registrar({
   imagen: "gorra-negra-splash.png",
   // imagenes: ["gorra-negra-splash.png", "otra-foto.png"], // opcional: varias fotos
   categoria: "urbano",
+  fecha: "2026-08-20",
+  destacado: true,
+  stock: 4,
+  tallas: ["Única"],
   agotado: false,
   // Tags para el buscador — el usuario puede encontrar la gorra escribiendo cualquiera de estas palabras
   tags: ["negra", "snapback", "clásica", "concreto"],
