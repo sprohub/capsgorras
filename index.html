@@ -44,10 +44,10 @@
 <!-- ===================== HERO ROTATIVO ===================== -->
 <section id="inicio" class="hero" aria-label="Presentación de la colección">
   <div class="hero-slide activo">
-    <img src="assets/hero-2.png" alt="Colección Néctar — gorras negras y crema" />
+    <img src="assets/hero-2.jpg" alt="Colección Néctar — gorras negras y crema" width="1400" height="933" />
   </div>
   <div class="hero-slide">
-    <img src="assets/hero-1.png" alt="Estilo que te define — Néctar" />
+    <img src="assets/hero-1.jpg" alt="Estilo que te define — Néctar" width="1400" height="933" />
   </div>
 
   <div class="hero-overlay">
@@ -76,11 +76,11 @@
       </li>
       <li>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
-        Hecho para durar
+        Hecho a mano · Producto colombiano
       </li>
       <li>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 16V7a1 1 0 0 1 1-1h9v10H3z"/><path d="M13 10h4l3 3v3h-7v-6z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>
-        Envíos a toda Colombia
+        Envíos a toda Colombia · 3-5 días hábiles
       </li>
     </ul>
   </div>
@@ -95,9 +95,33 @@
       <p>Diseños únicos para personas únicas. Cada gorra tiene disponibilidad limitada.</p>
     </div>
 
+    <div id="destacados-wrap" class="destacados-wrap" hidden>
+      <h3 class="destacados-titulo">🔥 Más vendidas</h3>
+      <div id="destacados-grid" class="destacados-grid"></div>
+    </div>
+
     <div class="buscador-wrap reveal">
       <svg class="buscador-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3" stroke-linecap="round"/></svg>
       <input type="search" id="buscador-gorras" class="buscador-input" placeholder="Buscar gorra por nombre, color o tag..." aria-label="Buscar gorra" />
+    </div>
+
+    <div class="catalogo-controles reveal">
+      <div class="orden-wrap" id="orden-wrap">
+        <button type="button" id="orden-boton" class="orden-boton" aria-haspopup="listbox" aria-expanded="false">
+          <span>Ordenar por: <strong id="orden-actual">Relevancia</strong></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <ul id="orden-lista" class="orden-lista" role="listbox" hidden>
+          <li role="option" data-valor="relevancia" class="activa">Relevancia</li>
+          <li role="option" data-valor="nuevas">Más nuevas</li>
+          <li role="option" data-valor="precio-asc">Precio: menor a mayor</li>
+          <li role="option" data-valor="precio-desc">Precio: mayor a menor</li>
+        </ul>
+      </div>
+      <button type="button" id="btn-favoritos" class="btn-favoritos-toggle" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7.5-4.7-10-9.3C0.3 8.1 2 4.5 5.6 4c2-.3 3.8.7 4.9 2.3C11.6 4.7 13.4 3.7 15.4 4c3.6.5 5.3 4.1 3.6 7.7C21.5 16.3 12 21 12 21z"/></svg>
+        Favoritos <span id="favoritos-contador">(0)</span>
+      </button>
     </div>
 
     <div id="categorias-wrap" class="categorias-wrap reveal" role="group" aria-label="Filtrar por categoría">
@@ -114,6 +138,38 @@
 
     <div id="catalogo-paginacion" class="catalogo-paginacion">
       <button type="button" id="btn-ver-mas" class="btn btn-primary" hidden>Ver más gorras</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CÓMO COMPRAR ===================== -->
+<section id="como-comprar">
+  <div class="envolvente">
+    <div class="encabezado-seccion reveal">
+      <span class="eyebrow">Es muy fácil</span>
+      <h2 class="titulo-drip">¿Cómo comprar?</h2>
+    </div>
+    <div class="pasos-grid">
+      <div class="paso-card reveal">
+        <span class="paso-numero">1</span>
+        <h3>Elige tu gorra</h3>
+        <p>Explora el catálogo y encuentra la que más te representa.</p>
+      </div>
+      <div class="paso-card reveal">
+        <span class="paso-numero">2</span>
+        <h3>Escríbenos por WhatsApp</h3>
+        <p>Toca "Comprar" y el mensaje se arma solo con la gorra elegida.</p>
+      </div>
+      <div class="paso-card reveal">
+        <span class="paso-numero">3</span>
+        <h3>Confirma tu pago</h3>
+        <p>Te enviamos los datos y confirmamos tu pedido enseguida.</p>
+      </div>
+      <div class="paso-card reveal">
+        <span class="paso-numero">4</span>
+        <h3>Recíbela en tu casa</h3>
+        <p>Empacamos con cuidado y la enviamos a toda Colombia.</p>
+      </div>
     </div>
   </div>
 </section>
