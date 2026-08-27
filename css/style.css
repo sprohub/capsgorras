@@ -674,6 +674,7 @@ section { padding: 84px 0; }
    ACTITUD / SOBRE LA MARCA
    ============================================================ */
 #actitud { background: var(--negro); color: var(--crema); }
+#descuento { background: var(--negro); color: var(--crema); }
 .actitud-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -746,6 +747,7 @@ section { padding: 84px 0; }
   text-transform: uppercase;
   transition: transform 0.2s ease, background 0.2s ease;
 }
+.btn-grande, .btn-grande * { color: var(--negro) !important; fill: var(--negro); -webkit-text-fill-color: var(--negro); }
 .btn-grande:hover { transform: translateY(-3px); background: var(--acento-oscuro); }
 .btn-grande svg { width: 20px; height: 20px; }
 
@@ -967,4 +969,168 @@ footer {
   .btn-whatsapp-header span { display: none; }
   section { padding: 60px 0; }
   .franja-valores li { font-size: 12px; }
+}
+/* ============================================================
+   NUEVO: Aviso de cookies
+   ============================================================ */
+.cookies-aviso {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+  background: var(--negro); color: var(--crema);
+  padding: 16px 20px; display: none; gap: 16px; align-items: center;
+  justify-content: center; flex-wrap: wrap;
+  box-shadow: 0 -4px 18px rgba(0,0,0,0.18);
+}
+.cookies-aviso.visible { display: flex; }
+.cookies-aviso p { margin: 0; font-size: 13.5px; max-width: 560px; }
+.cookies-aviso .btn { flex-shrink: 0; }
+
+/* ============================================================
+   NUEVO: Modal de pedido (nombre, ciudad, dirección)
+   ============================================================ */
+.modal-pedido { position: fixed; inset: 0; z-index: 200; display: none; }
+.modal-pedido.abierto { display: block; }
+.modal-fondo { position: absolute; inset: 0; background: rgba(18,18,18,0.6); }
+.modal-panel {
+  position: relative; z-index: 1; max-width: 420px; margin: 8vh auto 0;
+  background: var(--crema); border-radius: 10px; padding: 28px 24px;
+}
+.modal-cerrar {
+  position: absolute; top: 10px; right: 14px; background: none; border: none;
+  font-size: 26px; line-height: 1; color: var(--negro);
+}
+.modal-panel h3 { margin: 0 0 6px; font-family: var(--fuente-display); }
+.modal-panel p#modal-pedido-resumen { font-size: 13.5px; color: var(--texto-suave); margin: 0 0 16px; }
+#form-pedido label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+#form-pedido input {
+  display: block; width: 100%; margin-top: 6px; padding: 10px 12px;
+  border: 1px solid var(--borde); border-radius: var(--radio); font-family: inherit; font-size: 14px;
+}
+#form-pedido button { width: 100%; margin-top: 6px; justify-content: center; }
+
+/* ============================================================
+   NUEVO: Botón de compartir en cada gorra
+   ============================================================ */
+.gorra-media-compartir {
+  position: absolute; top: 10px; left: 10px; width: 34px; height: 34px;
+  border-radius: 50%; border: none; background: rgba(255,255,255,0.85);
+  display: flex; align-items: center; justify-content: center; color: var(--negro);
+}
+.gorra-media-compartir svg { width: 16px; height: 16px; }
+
+/* ============================================================
+   NUEVO: Carrito — botón "agregar", stepper, flotante y panel
+   ============================================================ */
+.btn-agregar-carrito {
+  margin-top: 10px; width: 100%; padding: 9px; border-radius: var(--radio);
+  border: 1px solid var(--negro); background: transparent; color: var(--negro) !important;
+  font-size: 13px; font-weight: 700;
+}
+.btn-agregar-carrito:hover { background: var(--negro); color: var(--crema) !important; }
+
+.stepper-carrito {
+  margin-top: 10px; display: flex; align-items: center; justify-content: space-between;
+  border: 1px solid var(--negro); border-radius: var(--radio); padding: 6px 10px;
+  background: var(--negro); color: var(--crema) !important;
+}
+.stepper-carrito span { font-size: 13px; font-weight: 700; color: var(--crema) !important; }
+.stepper-carrito button {
+  width: 26px; height: 26px; border-radius: 50%; border: none; background: var(--crema);
+  color: var(--negro) !important; font-size: 16px; font-weight: 700; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.carrito-flotante {
+  position: fixed; right: 20px; bottom: 150px; z-index: 85;
+  width: 48px; height: 48px; border-radius: 50%; border: none;
+  background: var(--negro); color: var(--crema); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+}
+.carrito-flotante svg { width: 20px; height: 20px; }
+.carrito-contador {
+  position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 999px; background: var(--acento); color: var(--negro) !important;
+  font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+
+.carrito-lista { display: flex; flex-direction: column; gap: 14px; max-height: 40vh; overflow-y: auto; margin: 16px 0; }
+.carrito-vacio { font-size: 13.5px; color: var(--texto-suave); margin: 0; }
+.carrito-item { display: flex; align-items: center; gap: 12px; }
+.carrito-item img { width: 48px; height: 48px; object-fit: cover; border-radius: var(--radio); flex-shrink: 0; }
+.carrito-item-info { flex: 1; }
+.carrito-item-info p { margin: 0 0 2px; font-size: 13.5px; font-weight: 700; color: var(--negro); }
+.carrito-item-info span { font-size: 12px; color: var(--texto-suave); }
+.stepper-carrito-mini { margin-top: 0; padding: 4px 8px; background: var(--negro); }
+.stepper-carrito-mini button { width: 22px; height: 22px; font-size: 14px; }
+.carrito-total { font-family: var(--fuente-display); font-size: 17px; margin: 0 0 16px; color: var(--negro); }
+.carrito-acciones { display: flex; flex-direction: column; gap: 10px; }
+.carrito-acciones .vaciar { background: none; border: none; color: var(--texto-suave); text-decoration: underline; font-size: 13px; }
+
+/* ============================================================
+   NUEVO: Aviso de cookies — botones aceptar / rechazar
+   ============================================================ */
+.cookies-botones { display: flex; gap: 10px; flex-shrink: 0; }
+.btn-secundario {
+  background: transparent; color: var(--crema) !important; border: 1px solid var(--crema);
+}
+.btn-secundario:hover { background: rgba(239,230,214,0.12); }
+
+/* ============================================================
+   NUEVO: Botón volver arriba
+   ============================================================ */
+.volver-arriba {
+  position: fixed; right: 20px; bottom: 90px; z-index: 80;
+  width: 42px; height: 42px; border-radius: 50%; border: none;
+  background: var(--negro); color: var(--crema);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.volver-arriba.visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.volver-arriba svg { width: 18px; height: 18px; }
+
+/* ============================================================
+   NUEVO: Barra superior — canal de anuncios de WhatsApp
+   ============================================================ */
+.barra-canal {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--acento); color: var(--negro); font-size: 12.5px; font-weight: 700;
+  padding: 9px 16px; text-align: center;
+}
+.barra-canal svg { width: 15px; height: 15px; flex-shrink: 0; }
+.barra-canal:hover { background: var(--acento-oscuro); }
+
+/* ============================================================
+   NUEVO: Sección de descuento con Google
+   ============================================================ */
+.descuento-caja {
+  display: flex; align-items: center; justify-content: space-between; gap: 32px; flex-wrap: wrap;
+}
+.descuento-caja p { color: rgba(239,230,214,0.75); max-width: 420px; margin: 8px 0 0; }
+.descuento-accion { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 240px; }
+.btn-google {
+  display: inline-flex; align-items: center; gap: 10px; background: var(--crema); color: var(--negro);
+  border: none; border-radius: 999px; padding: 12px 22px; font-family: var(--fuente-body);
+  font-weight: 700; font-size: 14px; transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.btn-google:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
+.descuento-resultado {
+  background: rgba(183,194,166,0.16); border: 1px solid var(--acento); color: var(--crema);
+  padding: 12px 16px; border-radius: var(--radio); font-size: 13.5px; max-width: 340px; margin: 0;
+}
+
+/* ============================================================
+   NUEVO: Toast de notificación (reemplaza alert() del navegador)
+   ============================================================ */
+.toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px);
+  z-index: 300; background: var(--negro); color: var(--crema);
+  padding: 13px 22px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.28); opacity: 0; pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease; max-width: 90vw; text-align: center;
+}
+.toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 700px) {
+  .descuento-caja { flex-direction: column; align-items: flex-start; }
+  .barra-canal { font-size: 11.5px; padding: 8px 12px; }
 }
