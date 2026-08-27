@@ -561,4 +561,27 @@ function iniciarHeaderScroll() {
   const header = document.getElementById("site-header");
   window.addEventListener("scroll", () => {
     header.classList.toggle("con-sombra", window.scrollY > 8);
+});
+}
+
+/* --------------------------------------------------------------
+   INIT
+   -------------------------------------------------------------- */
+document.addEventListener("DOMContentLoaded", async () => {
+  iniciarWhatsAppFlotante();
+  iniciarHeroRotativo();
+  iniciarMenu();
+  iniciarHeaderScroll();
+  iniciarBuscador();
+  iniciarCategorias();
+  iniciarOrden();
+  iniciarFavoritosToggle();
+  iniciarVerMas();
+  iniciarLightbox();
+  observarReveal();
+
+  await cargarPlugins(window.NECTAR_PLUGIN_FILES || []);
+  renderDestacados();
+  renderCatalogo();
+});
   
