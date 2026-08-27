@@ -54,6 +54,31 @@ function mensajeWhatsApp(nombreProducto, talla) {
   return `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(texto)}`;
 }
 
+/* Arma el link de WhatsApp para un pedido con datos del cliente.
+   "items" es un array de strings (nombres de gorra, con talla si aplica). */
+function mensajeWhatsAppPedido(items, datos) {
+  const detalle = items.length > 1 ? `pedido: ${items.join(", ")}` : items[0];
+  let texto = `Quiero hacer una compra — ${detalle}\n`;
+  texto += `Nombre: ${datos.nombre}\nCiudad: ${datos.ciudad}\nDirección: ${datos.direccion}`;
+  if (localStorage.getItem("nectar_descuento_activo") === "1") {
+    texto += `\nCódigo de descuento: BIENVENIDA10`;
+  }
+  return `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(texto)}`;
+}
+
+/* --------------------------------------------------------------
+   1c. TOAST — notificación breve con el estilo de la marca
+   -------------------------------------------------------------- */
+let toastTimeout;
+function mostrarToast(texto) {
+  const toast = document.getElementById("toast");
+  if (!toast) return;
+  toast.textContent = texto;
+  toast.classList.add("visible");
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.classList.remove("visible"), 3200);
+}
+
 /* --------------------------------------------------------------
    1b. FAVORITOS — guardados en el navegador (localStorage)
    -------------------------------------------------------------- */
@@ -169,6 +194,9 @@ function renderCatalogo(listaFiltrada, resetPagina = true) {
         <button type="button" class="gorra-media-favorito ${favoritoActivo}" aria-label="Agregar a favoritos" aria-pressed="${favoritoActivo ? "true" : "false"}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.7-10-9.3C0.3 8.1 2 4.5 5.6 4c2-.3 3.8.7 4.9 2.3C11.6 4.7 13.4 3.7 15.4 4c3.6.5 5.3 4.1 3.6 7.7C21.5 16.3 12 21 12 21z"/></svg>
         </button>
+        <button type="button" class="gorra-media-compartir" data-compartir aria-label="Compartir esta gorra">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+        </button>
         <span class="gorra-media-lupa" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3" stroke-linecap="round"/></svg>
         </span>
@@ -186,12 +214,13 @@ function renderCatalogo(listaFiltrada, resetPagina = true) {
           ${
             p.agotado
               ? `<button class="btn btn-disabled" disabled>Agotado</button>`
-              : `<a class="btn btn-primary" data-btn-comprar href="${mensajeWhatsApp(p.nombre, p.tallas && p.tallas[0])}" target="_blank" rel="noopener">
+              : `<button type="button" class="btn btn-primary" data-btn-comprar data-talla="${(p.tallas && p.tallas[0]) || ""}">
                    Comprar
                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                 </a>`
+                 </button>`
           }
         </div>
+        ${p.agotado ? "" : `<div class="gorra-carrito-control" data-carrito-control="${p.id}"></div>`}
       </div>
     `;
 
@@ -208,18 +237,37 @@ function renderCatalogo(listaFiltrada, resetPagina = true) {
       if (soloFavoritos && !activo) aplicarFiltros();
     });
 
-    // Selector de talla — actualiza el link de "Comprar" con la talla elegida
+    // Selector de talla — actualiza la talla que se enviará al formulario de pedido
     const wrapTallas = card.querySelector("[data-tallas]");
+    const btnComprar = card.querySelector("[data-btn-comprar]");
     if (wrapTallas) {
       wrapTallas.addEventListener("click", (e) => {
         const boton = e.target.closest("button[data-talla]");
         if (!boton) return;
         wrapTallas.querySelectorAll("button").forEach((b) => b.classList.remove("activa"));
         boton.classList.add("activa");
-        const btnComprar = card.querySelector("[data-btn-comprar]");
-        if (btnComprar) btnComprar.href = mensajeWhatsApp(p.nombre, boton.dataset.talla);
+        if (btnComprar) btnComprar.dataset.talla = boton.dataset.talla;
       });
     }
+
+    if (btnComprar) {
+      btnComprar.addEventListener("click", () => {
+        const talla = btnComprar.dataset.talla;
+        const item = talla ? `${p.nombre} (talla ${talla})` : p.nombre;
+        abrirModalPedido([item]);
+      });
+    }
+
+    const btnCompartir = card.querySelector("[data-compartir]");
+    if (btnCompartir) {
+      btnCompartir.addEventListener("click", (e) => {
+        e.stopPropagation();
+        compartirProducto(p);
+      });
+    }
+
+    const btnCombo = card.querySelector("[data-carrito-control]");
+    if (btnCombo) pintarControlCarrito(btnCombo, p);
 
     grid.appendChild(card);
   });
@@ -341,7 +389,8 @@ function iniciarFavoritosToggle() {
   });
 }
 
-/* --------------------------------------------------------------
+/*
+ --------------------------------------------------------------
    2d. DESTACADOS / MÁS VENDIDAS — franja arriba del catálogo
    -------------------------------------------------------------- */
 function renderDestacados() {
@@ -491,6 +540,309 @@ function iniciarBuscador() {
 }
 
 /* --------------------------------------------------------------
+   2e. CARRITO — agrega gorras (con cantidad), ver contenido y pedir
+   -------------------------------------------------------------- */
+let carrito = {}; // { id: cantidad }
+
+function cantidadEnCarrito(id) {
+  return carrito[id] || 0;
+}
+
+function totalItemsCarrito() {
+  return Object.values(carrito).reduce((suma, n) => suma + n, 0);
+}
+
+function agregarAlCarrito(id) {
+  carrito[id] = (carrito[id] || 0) + 1;
+  actualizarCarritoUI();
+}
+
+function quitarUnidadCarrito(id) {
+  if (!carrito[id]) return;
+  carrito[id]--;
+  if (carrito[id] <= 0) delete carrito[id];
+  actualizarCarritoUI();
+}
+
+function vaciarCarrito() {
+  carrito = {};
+  actualizarCarritoUI();
+}
+
+function itemsCarrito() {
+  const catalogo = NectarCatalog.listar();
+  return Object.entries(carrito)
+    .map(([id, cantidad]) => {
+      const producto = catalogo.find((p) => p.id === id);
+      return producto ? { producto, cantidad } : null;
+    })
+    .filter(Boolean);
+}
+
+// Dibuja el control de "Agregar al carrito" / stepper (-, cantidad, +) en una tarjeta
+function pintarControlCarrito(el, p) {
+  const cantidad = cantidadEnCarrito(p.id);
+  if (cantidad === 0) {
+    el.innerHTML = `<button type="button" class="btn-agregar-carrito" data-agregar>+ Agregar al carrito</button>`;
+    el.querySelector("[data-agregar]").addEventListener("click", () => {
+      agregarAlCarrito(p.id);
+      pintarControlCarrito(el, p);
+    });
+  } else {
+    el.innerHTML = `
+      <div class="stepper-carrito">
+        <button type="button" data-restar aria-label="Quitar una unidad">−</button>
+        <span>${cantidad} en el carrito</span>
+        <button type="button" data-sumar aria-label="Agregar una unidad">+</button>
+      </div>`;
+    el.querySelector("[data-restar]").addEventListener("click", () => {
+      quitarUnidadCarrito(p.id);
+      pintarControlCarrito(el, p);
+    });
+    el.querySelector("[data-sumar]").addEventListener("click", () => {
+      agregarAlCarrito(p.id);
+      pintarControlCarrito(el, p);
+    });
+  }
+}
+
+function actualizarCarritoUI() {
+  const contador = document.getElementById("carrito-contador");
+  const n = totalItemsCarrito();
+  if (contador) {
+    contador.textContent = n;
+    contador.hidden = n === 0;
+  }
+  pintarCarrito();
+}
+
+function pintarCarrito() {
+  const lista = document.getElementById("carrito-lista");
+  const totalTexto = document.getElementById("carrito-total");
+  const btnPedir = document.getElementById("carrito-pedir");
+  if (!lista) return;
+
+  const items = itemsCarrito();
+
+  if (items.length === 0) {
+    lista.innerHTML = `<p class="carrito-vacio">Tu carrito está vacío. Agrega alguna gorra desde el catálogo.</p>`;
+    totalTexto.textContent = "";
+    btnPedir.disabled = true;
+    return;
+  }
+
+  let total = 0;
+  lista.innerHTML = items
+    .map(({ producto, cantidad }) => {
+      const subtotal = producto.precio * cantidad;
+      total += subtotal;
+      return `
+        <div class="carrito-item" data-item="${producto.id}">
+          <img src="products/images/${imagenesDe(producto)[0]}" alt="${producto.nombre}" />
+          <div class="carrito-item-info">
+            <p>${producto.nombre}</p>
+            <span>${formatearCOP(producto.precio)} x ${cantidad} = ${formatearCOP(subtotal)}</span>
+          </div>
+          <div class="stepper-carrito stepper-carrito-mini">
+            <button type="button" data-restar-carrito="${producto.id}" aria-label="Quitar una unidad">−</button>
+            <span>${cantidad}</span>
+            <button type="button" data-sumar-carrito="${producto.id}" aria-label="Agregar una unidad">+</button>
+          </div>
+        </div>`;
+    })
+    .join("");
+
+  totalTexto.textContent = `Total: ${formatearCOP(total)}`;
+  btnPedir.disabled = false;
+
+  lista.querySelectorAll("[data-restar-carrito]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      quitarUnidadCarrito(btn.dataset.restarCarrito);
+      renderCatalogo(ultimaListaRenderizada, false);
+    });
+  });
+  lista.querySelectorAll("[data-sumar-carrito]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      agregarAlCarrito(btn.dataset.sumarCarrito);
+      renderCatalogo(ultimaListaRenderizada, false);
+    });
+  });
+}
+
+function abrirCarrito() {
+  const modal = document.getElementById("modal-carrito");
+  pintarCarrito();
+  modal.classList.add("abierto");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+}
+
+function cerrarCarrito() {
+  const modal = document.getElementById("modal-carrito");
+  modal.classList.remove("abierto");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+
+function iniciarCarrito() {
+  const btnFlotante = document.getElementById("carrito-flotante");
+  const btnCerrar = document.getElementById("modal-carrito-cerrar");
+  const fondo = document.getElementById("modal-carrito-fondo");
+  const btnVaciar = document.getElementById("carrito-vaciar");
+  const btnPedir = document.getElementById("carrito-pedir");
+  if (!btnFlotante) return;
+
+  btnFlotante.addEventListener("click", abrirCarrito);
+  btnCerrar.addEventListener("click", cerrarCarrito);
+  fondo.addEventListener("click", cerrarCarrito);
+
+  btnVaciar.addEventListener("click", () => {
+    vaciarCarrito();
+    renderCatalogo(ultimaListaRenderizada, false);
+  });
+
+  btnPedir.addEventListener("click", () => {
+    const items = itemsCarrito();
+    if (items.length === 0) return;
+    const nombres = items.map(
+      ({ producto, cantidad }) => (cantidad > 1 ? `${producto.nombre} x${cantidad}` : producto.nombre)
+    );
+    cerrarCarrito();
+    abrirModalPedido(nombres, true);
+  });
+}
+
+/* --------------------------------------------------------------
+   2f. COMPARTIR — Instagram / Facebook story (Web Share API)
+   -------------------------------------------------------------- */
+async function compartirProducto(p) {
+  const url = `${location.origin}${location.pathname}#gorra-${p.id}`;
+  const texto = `Mira esta gorra "${p.nombre}" de Néctar`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: p.nombre, text: texto, url });
+      return;
+    } catch {
+      return; // el usuario canceló el share
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(`${texto} — ${url}`);
+    mostrarToast("Enlace copiado — pégalo en tu historia de Instagram o Facebook ✨");
+  } catch {
+    mostrarToast(url);
+  }
+}
+
+/* --------------------------------------------------------------
+   2g. MODAL DE PEDIDO — nombre, ciudad y dirección antes de WhatsApp
+   -------------------------------------------------------------- */
+let pedidoPendiente = [];
+let pedidoEsCarrito = false;
+
+function abrirModalPedido(items, esCarrito = false) {
+  pedidoPendiente = items;
+  pedidoEsCarrito = esCarrito;
+  const modal = document.getElementById("modal-pedido");
+  const resumen = document.getElementById("modal-pedido-resumen");
+  resumen.textContent =
+    items.length > 1 ? `Tu pedido: ${items.join(", ")}` : `Tu gorra: ${items[0]}`;
+  modal.classList.add("abierto");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+}
+
+function cerrarModalPedido() {
+  const modal = document.getElementById("modal-pedido");
+  modal.classList.remove("abierto");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+
+function iniciarModalPedido() {
+  const modal = document.getElementById("modal-pedido");
+  const form = document.getElementById("form-pedido");
+  if (!modal || !form) return;
+
+  document.getElementById("modal-pedido-cerrar").addEventListener("click", cerrarModalPedido);
+  document.getElementById("modal-pedido-fondo").addEventListener("click", cerrarModalPedido);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modal.classList.contains("abierto")) cerrarModalPedido();
+  });
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const datos = {
+      nombre: document.getElementById("pedido-nombre").value.trim(),
+      ciudad: document.getElementById("pedido-ciudad").value.trim(),
+      direccion: document.getElementById("pedido-direccion").value.trim()
+    };
+    try {
+      const link = mensajeWhatsAppPedido(pedidoPendiente, datos);
+      const enlace = document.createElement("a");
+      enlace.href = link;
+      enlace.target = "_blank";
+      enlace.rel = "noopener";
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+    } finally {
+      // Pase lo que pase con la apertura de WhatsApp, la interfaz siempre
+      // se libera: el modal se cierra y el carrito se vacía si venía de ahí.
+      const veniaDelCarrito = pedidoEsCarrito;
+      cerrarModalPedido();
+      form.reset();
+      pedidoPendiente = [];
+      pedidoEsCarrito = false;
+      if (veniaDelCarrito) {
+        vaciarCarrito();
+        renderCatalogo(ultimaListaRenderizada, false);
+      }
+    }
+  });
+}
+
+/* --------------------------------------------------------------
+   2h. AVISO DE COOKIES
+   -------------------------------------------------------------- */
+const COOKIES_KEY = "nectar_cookies_ok";
+
+function iniciarCookies() {
+  const aviso = document.getElementById("cookies-aviso");
+  const btnAceptar = document.getElementById("cookies-aceptar");
+  const btnRechazar = document.getElementById("cookies-rechazar");
+  if (!aviso || !btnAceptar) return;
+  if (!localStorage.getItem(COOKIES_KEY)) aviso.classList.add("visible");
+  btnAceptar.addEventListener("click", () => {
+    localStorage.setItem(COOKIES_KEY, "aceptado");
+    aviso.classList.remove("visible");
+    if (window.nectarActivarAnalyticsSiCorresponde) window.nectarActivarAnalyticsSiCorresponde();
+  });
+  if (btnRechazar) {
+    btnRechazar.addEventListener("click", () => {
+      localStorage.setItem(COOKIES_KEY, "rechazado");
+      aviso.classList.remove("visible");
+    });
+  }
+}
+
+/* --------------------------------------------------------------
+   2i. BOTÓN VOLVER ARRIBA
+   -------------------------------------------------------------- */
+function iniciarVolverArriba() {
+  const btn = document.getElementById("volver-arriba");
+  if (!btn) return;
+  window.addEventListener("scroll", () => {
+    btn.classList.toggle("visible", window.scrollY > 500);
+  });
+  btn.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+}
+
+/* --------------------------------------------------------------
    3. BOTÓN FLOTANTE DE WHATSAPP
    -------------------------------------------------------------- */
 function iniciarWhatsAppFlotante() {
@@ -578,6 +930,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   iniciarFavoritosToggle();
   iniciarVerMas();
   iniciarLightbox();
+  iniciarCarrito();
+  iniciarModalPedido();
+  iniciarCookies();
+  iniciarVolverArriba();
   observarReveal();
 
   await cargarPlugins(window.NECTAR_PLUGIN_FILES || []);
