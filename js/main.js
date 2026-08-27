@@ -47,12 +47,47 @@ const formatearCOP = (valor) =>
     maximumFractionDigits: 0
   }).format(valor);
 
-function mensajeWhatsApp(nombreProducto) {
+function mensajeWhatsApp(nombreProducto, talla) {
   const base = "Quiero hacer una compra";
-  const texto = nombreProducto
-    ? `${base} — ${nombreProducto}`
-    : base;
+  let texto = nombreProducto ? `${base} — ${nombreProducto}` : base;
+  if (talla) texto += ` (talla ${talla})`;
   return `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(texto)}`;
+}
+
+/* --------------------------------------------------------------
+   1b. FAVORITOS — guardados en el navegador (localStorage)
+   -------------------------------------------------------------- */
+const FAVORITOS_KEY = "nectar_favoritos";
+
+function leerFavoritos() {
+  try {
+    return JSON.parse(localStorage.getItem(FAVORITOS_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function guardarFavoritos(lista) {
+  localStorage.setItem(FAVORITOS_KEY, JSON.stringify(lista));
+  actualizarContadorFavoritos();
+}
+
+function esFavorito(id) {
+  return leerFavoritos().includes(id);
+}
+
+function alternarFavorito(id) {
+  const favoritos = leerFavoritos();
+  const indice = favoritos.indexOf(id);
+  if (indice === -1) favoritos.push(id);
+  else favoritos.splice(indice, 1);
+  guardarFavoritos(favoritos);
+  return favoritos.includes(id);
+}
+
+function actualizarContadorFavoritos() {
+  const contador = document.getElementById("favoritos-contador");
+  if (contador) contador.textContent = `(${leerFavoritos().length})`;
 }
 
 /* --------------------------------------------------------------
@@ -112,12 +147,28 @@ function renderCatalogo(listaFiltrada, resetPagina = true) {
       ? `<span class="badge-etiqueta">${p.etiqueta}</span>`
       : "";
 
+    // "Quedan pocas" — se muestra si el campo "stock" es un número bajo (1 a 5)
+    const quedanPocas = !p.agotado && typeof p.stock === "number" && p.stock > 0 && p.stock <= 5
+      ? `<span class="badge-pocas">¡Quedan ${p.stock}!</span>`
+      : "";
+
+    // Selector de talla — solo aparece si el plugin define "tallas": ["S","M","L"]
+    const tallas = !p.agotado && Array.isArray(p.tallas) && p.tallas.length > 1
+      ? `<div class="gorra-tallas" data-tallas>${p.tallas
+          .map((t, i) => `<button type="button" class="${i === 0 ? "activa" : ""}" data-talla="${t}">${t}</button>`)
+          .join("")}</div>`
+      : "";
+
     const fotos = imagenesDe(p);
+    const favoritoActivo = esFavorito(p.id) ? "activo" : "";
 
     card.innerHTML = `
       <div class="gorra-media" data-producto-id="${p.id}">
-        <img src="products/images/${fotos[0]}" alt="${p.nombre}" loading="lazy" />
+        <img src="products/images/${fotos[0]}" alt="${p.nombre}" loading="lazy" decoding="async" />
         ${badge}
+        <button type="button" class="gorra-media-favorito ${favoritoActivo}" aria-label="Agregar a favoritos" aria-pressed="${favoritoActivo ? "true" : "false"}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.7-10-9.3C0.3 8.1 2 4.5 5.6 4c2-.3 3.8.7 4.9 2.3C11.6 4.7 13.4 3.7 15.4 4c3.6.5 5.3 4.1 3.6 7.7C21.5 16.3 12 21 12 21z"/></svg>
+        </button>
         <span class="gorra-media-lupa" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3" stroke-linecap="round"/></svg>
         </span>
@@ -126,12 +177,16 @@ function renderCatalogo(listaFiltrada, resetPagina = true) {
         <h3 class="gorra-nombre">${p.nombre}</h3>
         <p class="gorra-info">${p.info}</p>
         ${tags}
+        ${tallas}
         <div class="gorra-footer">
-          <span class="gorra-precio">${formatearCOP(p.precio)}</span>
+          <div>
+            <span class="gorra-precio">${formatearCOP(p.precio)}</span>
+            ${quedanPocas}
+          </div>
           ${
             p.agotado
               ? `<button class="btn btn-disabled" disabled>Agotado</button>`
-              : `<a class="btn btn-primary" href="${mensajeWhatsApp(p.nombre)}" target="_blank" rel="noopener">
+              : `<a class="btn btn-primary" data-btn-comprar href="${mensajeWhatsApp(p.nombre, p.tallas && p.tallas[0])}" target="_blank" rel="noopener">
                    Comprar
                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                  </a>`
@@ -140,7 +195,31 @@ function renderCatalogo(listaFiltrada, resetPagina = true) {
       </div>
     `;
 
-    card.querySelector(".gorra-media").addEventListener("click", () => abrirLightbox(p));
+    card.querySelector(".gorra-media img").addEventListener("click", () => abrirLightbox(p));
+    card.querySelector(".gorra-media-lupa").addEventListener("click", () => abrirLightbox(p));
+
+    const btnFavorito = card.querySelector(".gorra-media-favorito");
+    btnFavorito.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const activo = alternarFavorito(p.id);
+      btnFavorito.classList.toggle("activo", activo);
+      btnFavorito.setAttribute("aria-pressed", String(activo));
+      // Si el filtro "solo favoritos" está activo y se quita el corazón, se vuelve a filtrar
+      if (soloFavoritos && !activo) aplicarFiltros();
+    });
+
+    // Selector de talla — actualiza el link de "Comprar" con la talla elegida
+    const wrapTallas = card.querySelector("[data-tallas]");
+    if (wrapTallas) {
+      wrapTallas.addEventListener("click", (e) => {
+        const boton = e.target.closest("button[data-talla]");
+        if (!boton) return;
+        wrapTallas.querySelectorAll("button").forEach((b) => b.classList.remove("activa"));
+        boton.classList.add("activa");
+        const btnComprar = card.querySelector("[data-btn-comprar]");
+        if (btnComprar) btnComprar.href = mensajeWhatsApp(p.nombre, boton.dataset.talla);
+      });
+    }
 
     grid.appendChild(card);
   });
@@ -159,9 +238,28 @@ function iniciarVerMas() {
 }
 
 /* --------------------------------------------------------------
-   2b. FILTRO POR CATEGORÍA (chips) + BUSCADOR COMBINADOS
+   2b. FILTRO POR CATEGORÍA (chips) + BUSCADOR + ORDEN + FAVORITOS
    -------------------------------------------------------------- */
 let categoriaActiva = "todas";
+let ordenActivo = "relevancia";
+let soloFavoritos = false;
+
+function ordenarProductos(lista, criterio) {
+  const copia = lista.slice();
+  if (criterio === "precio-asc") return copia.sort((a, b) => a.precio - b.precio);
+  if (criterio === "precio-desc") return copia.sort((a, b) => b.precio - a.precio);
+  if (criterio === "nuevas") {
+    // Usa el campo opcional "fecha" (YYYY-MM-DD) si existe; si no, respeta
+    // el orden de registro y muestra primero la última gorra agregada.
+    return copia.sort((a, b) => {
+      if (a.fecha && b.fecha) return new Date(b.fecha) - new Date(a.fecha);
+      if (a.fecha) return -1;
+      if (b.fecha) return 1;
+      return copia.indexOf(a) - copia.indexOf(b);
+    }).reverse();
+  }
+  return copia; // "relevancia" = orden original del catálogo
+}
 
 function aplicarFiltros() {
   const input = document.getElementById("buscador-gorras");
@@ -175,6 +273,11 @@ function aplicarFiltros() {
     );
   }
 
+  if (soloFavoritos) {
+    const favoritos = leerFavoritos();
+    resultado = resultado.filter((p) => favoritos.includes(p.id));
+  }
+
   if (consulta) {
     resultado = resultado.filter((p) => {
       const campos = [p.nombre, p.info, ...(Array.isArray(p.tags) ? p.tags : [])];
@@ -182,7 +285,97 @@ function aplicarFiltros() {
     });
   }
 
+  resultado = ordenarProductos(resultado, ordenActivo);
+
   renderCatalogo(resultado);
+}
+
+function iniciarOrden() {
+  const wrap = document.getElementById("orden-wrap");
+  const boton = document.getElementById("orden-boton");
+  const etiquetaActual = document.getElementById("orden-actual");
+  const lista = document.getElementById("orden-lista");
+  if (!wrap || !boton || !lista) return;
+
+  const abrir = () => {
+    lista.hidden = false;
+    boton.setAttribute("aria-expanded", "true");
+  };
+  const cerrar = () => {
+    lista.hidden = true;
+    boton.setAttribute("aria-expanded", "false");
+  };
+
+  boton.addEventListener("click", () => {
+    lista.hidden ? abrir() : cerrar();
+  });
+
+  lista.querySelectorAll("li").forEach((opcion) => {
+    opcion.addEventListener("click", () => {
+      lista.querySelectorAll("li").forEach((li) => li.classList.remove("activa"));
+      opcion.classList.add("activa");
+      etiquetaActual.textContent = opcion.textContent;
+      ordenActivo = opcion.dataset.valor;
+      cerrar();
+      aplicarFiltros();
+    });
+  });
+
+  // Cerrar al tocar afuera o con Escape
+  document.addEventListener("click", (e) => {
+    if (!wrap.contains(e.target)) cerrar();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") cerrar();
+  });
+}
+
+function iniciarFavoritosToggle() {
+  const btn = document.getElementById("btn-favoritos");
+  if (!btn) return;
+  actualizarContadorFavoritos();
+  btn.addEventListener("click", () => {
+    soloFavoritos = !soloFavoritos;
+    btn.setAttribute("aria-pressed", String(soloFavoritos));
+    aplicarFiltros();
+  });
+}
+
+/* --------------------------------------------------------------
+   2d. DESTACADOS / MÁS VENDIDAS — franja arriba del catálogo
+   -------------------------------------------------------------- */
+function renderDestacados() {
+  const wrap = document.getElementById("destacados-wrap");
+  const grid = document.getElementById("destacados-grid");
+  const destacados = NectarCatalog.listar().filter((p) => p.destacado && !p.agotado);
+
+  if (!destacados.length) {
+    wrap.hidden = true;
+    return;
+  }
+
+  grid.innerHTML = destacados
+    .map((p) => {
+      const foto = imagenesDe(p)[0];
+      return `
+        <div class="destacado-mini" data-producto-id="${p.id}">
+          <img src="products/images/${foto}" alt="${p.nombre}" loading="lazy" decoding="async" />
+          <div class="destacado-mini-body">
+            <p>${p.nombre}</p>
+            <span>${formatearCOP(p.precio)}</span>
+          </div>
+        </div>`;
+    })
+    .join("");
+
+  grid.querySelectorAll(".destacado-mini").forEach((el) => {
+    el.addEventListener("click", () => {
+      const producto = destacados.find((p) => p.id === el.dataset.productoId);
+      if (producto) abrirLightbox(producto);
+    });
+  });
+
+  wrap.hidden = false;
 }
 
 function iniciarCategorias() {
@@ -368,23 +561,4 @@ function iniciarHeaderScroll() {
   const header = document.getElementById("site-header");
   window.addEventListener("scroll", () => {
     header.classList.toggle("con-sombra", window.scrollY > 8);
-  });
-}
-
-/* --------------------------------------------------------------
-   INIT
-   -------------------------------------------------------------- */
-document.addEventListener("DOMContentLoaded", async () => {
-  iniciarWhatsAppFlotante();
-  iniciarHeroRotativo();
-  iniciarMenu();
-  iniciarHeaderScroll();
-  iniciarBuscador();
-  iniciarCategorias();
-  iniciarVerMas();
-  iniciarLightbox();
-  observarReveal();
-
-  await cargarPlugins(window.NECTAR_PLUGIN_FILES || []);
-  renderCatalogo();
-});
+  
