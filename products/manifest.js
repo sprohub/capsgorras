@@ -5,6 +5,8 @@
  *
  * PARA AGREGAR UNA GORRA NUEVA:
  *   1. Sube la foto a          /products/images/tu-gorra.png
+ *      (tip: corre "bash products/comprimir-imagenes.sh" para que
+ *       cargue más rápido en el celular — ver ese archivo)
  *   2. Crea un archivo en      /products/plugins/tu-gorra.js
  *      (copia cualquiera de los existentes como plantilla)
  *   3. Agrega el nombre del archivo a la lista de abajo.
